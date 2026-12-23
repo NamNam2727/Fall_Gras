@@ -6,7 +6,8 @@
 
 window.HTP_Communication = {
     modeIdx: 0,
-    modes: ['chat', 'shortcut', 'member'], 
+    modes: ['chat', 'shortcut', 'member'],
+    scenarioOffset: 0, phaseResetPending: true,
 
     // UI要素の参照
     chatContainer: null, 
@@ -78,10 +79,15 @@ window.HTP_Communication = {
         // ゲーム内のユーザー情報があれば取得（なければデフォルトを使用）
         let myName = 'なむぴょん';
         let myIcon = 'https://cdn.gravity.place/virtual/portrait/online/20250606/07e8cf95-8762-414a-af4c-d2b5bf1be226.png';
+        let myEmojiIcon = '';
         if (window.GameState && window.GameState.userInfo) {
             myName = window.GameState.userInfo.name || window.GameState.userInfo.user_name || myName;
-            myIcon = window.GameState.userInfo.portrait || window.GameState.userInfo.portait || myIcon;
+            myEmojiIcon = window.GameState.userInfo.icon || '';
+            myIcon = window.GameState.userInfo.portrait || window.GameState.userInfo.portait || (myEmojiIcon ? '' : myIcon);
         }
+        const myIconHtml = myIcon
+            ? `<img src="${myIcon}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; margin-right: 10px; border: 1px solid rgba(255,255,255,0.5); background-color: #ffaa00;">`
+            : `<div style="width: 24px; height: 24px; border-radius: 50%; background: #fff3c4; margin-right: 10px; display: flex; justify-content: center; align-items: center; font-size: 14px; border: 1px solid rgba(255,255,255,0.5);">${myEmojiIcon}</div>`;
 
         // UIのDOM構造を生成
         container.innerHTML += `
@@ -126,15 +132,22 @@ window.HTP_Communication = {
                 <!-- メンバーリストウィンドウ -->
                 <div id="htp-demo-member-window" style="display:none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; max-width: 250px; background: rgba(20, 20, 30, 0.95); border: 2px solid rgba(255, 255, 255, 0.8); border-radius: 8px; z-index: 20; flex-direction: column; box-shadow: 0 5px 15px rgba(0,0,0,0.5); font-family: sans-serif;">
                     <div style="padding: 8px 10px 0 10px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: bold; color: #00ffff;">
-                        <span>ルームID: ----</span>
-                        <div id="htp-demo-member-copy" style="background: #4CAF50; color: white; padding: 4px 8px; border-radius: 4px; transition: background 0.1s;">コピー</div>
+                        <span>入室コード: 1234</span>
+                        <div style="background: #4CAF50; color: white; padding: 4px 8px; border-radius: 4px;">コピー</div>
+                    </div>
+                    <div style="padding: 6px 10px 0 10px; font-family: sans-serif;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: bold; color: #ffcc00;">
+                            <span>Android用招待アドレス</span>
+                            <div id="htp-demo-member-copy" style="background: #4CAF50; color: white; padding: 4px 8px; border-radius: 4px; transition: background 0.1s; white-space: nowrap;">アドレスをコピー</div>
+                        </div>
+                        <div style="font-size: 9px; color: #aaa; margin-top: 3px;">開くと名前とアイコンを決めて、この部屋へ自動で入室できます。</div>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.2); font-size: 13px; font-weight: bold; color: white;">
                         <span>ルームメンバー</span><span id="htp-demo-member-close">❌</span>
                     </div>
                     <div style="padding: 8px; display: flex; flex-direction: column; gap: 6px;">
                         <div style="display: flex; align-items: center; background: rgba(255,255,255,0.1); padding: 6px; border-radius: 6px;">
-                            <img src="${myIcon}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; margin-right: 10px; border: 1px solid rgba(255,255,255,0.5); background-color: #ffaa00;">
+                            ${myIconHtml}
                             <div style="color: white; font-size: 12px; font-weight: bold; flex: 1;">${myName}</div>
                         </div>
                         <div style="display: flex; align-items: center; background: rgba(255,255,255,0.1); padding: 6px; border-radius: 6px;">
@@ -153,9 +166,9 @@ window.HTP_Communication = {
                 <div class="htp-desc-area">
                     <div class="htp-desc-title">チャットについて</div>
                     <div>
-                        画面左下のチャットタブ、または「▼/▲」ボタンをスワイプ（ドラッグ）することで、チャットウィンドウのサイズを自由に変更できます。<br><br>
+                        チャットタブ表示中に、画面左下の「チャット」タブや「▼/▲」ボタンを上下にドラッグすると、チャットウィンドウのサイズを自由に変更できます。<br><br>
                         「▼」ボタンをタップするとウィンドウを閉じることができ、「▲」をタップすると元のサイズに戻ります。<br><br>
-                        <span style="color:#00ffff; font-weight:bold;">チャットを閉じている間に新しいメッセージが届くと、タブの上に5秒間メッセージ（フローティングログ）が表示されます。</span>
+                        <span style="color:#00ffff; font-weight:bold;">チャット画面を開いていない間に新しいメッセージが届くと、タブの上に5秒間メッセージ（フローティングログ）が表示されます。</span>
                     </div>
                 </div>
                 <div class="htp-page-footer">
@@ -186,9 +199,13 @@ window.HTP_Communication = {
                     <div class="htp-desc-title">メンバーリスト</div>
                     <div>
                         画面右側の「メンバーリスト」ボタンをタップすると、現在同じ部屋にいるプレイヤーの一覧と状態を確認できます。<br><br>
-                        <span style="color:#00ffff; font-weight:bold;">タイトルバーにある「ルームID」の横のコピーボタンをタップしてIDを共有することで、他の人を自分のルームに招待することができます。</span><br><br>
+                        <span style="color:#00ffff; font-weight:bold;">Android端末の人と一緒に遊ぶには</span><br>
+                        ① GRAVITYで部屋を作ります（部屋を作れるのはGRAVITY側だけです）<br>
+                        ② メンバーリストの「Android用招待アドレス」の「アドレスをコピー」をタップして、Androidの人に送ります<br>
+                        ③ Androidの人がブラウザでそのアドレスを開き、名前とアイコン（🐸🐱🐶🐰）を決めると、同じ部屋に入れます<br><br>
+                        メンバーリスト上部の4桁の入室コードを伝えて、Android側のロビーで入力して入ってもらうこともできます。GRAVITY側の人が誰もいない部屋には、Android側だけでは入れません。Android側もチャットやミニゲームの申請・投票・参加ができます（マップ変更の申請はGRAVITY側のみです）。1人プレイの時は、入室コードやAndroid用招待アドレスは表示されません。<br><br>
 
-<span style="color:#ffcc00; font-weight:bold;">メンバーリストのメンバーをタップすると、タップしたメンバーのプロフィールに移動できます。仲良くなった人をフォローしたり、個チャを送るのに便利です。</span>
+<span style="color:#ffcc00; font-weight:bold;">メンバーリストのGRAVITYのメンバーをタップすると、そのメンバーのプロフィールに移動できます。<br>仲良くなった人をフォローしたり、個チャを送るのに便利です。</span>（Android側の参加者にはGRAVITYのプロフィールがありません）
 
                     </div>
                 </div>
@@ -232,6 +249,7 @@ window.HTP_Communication = {
 
     switchMode: function(idx, htpManager) {
         this.modeIdx = idx;
+        this.phaseResetPending = true; // シナリオを最初から再生する
         const mode = this.modes[idx];
 
         document.querySelectorAll('.htp-sub-panel').forEach(p => p.classList.remove('active'));
@@ -276,7 +294,7 @@ window.HTP_Communication = {
         }
 
         this.memberWindow.style.display = 'none';
-        this.memberCopyBtn.innerText = 'コピー';
+        this.memberCopyBtn.innerText = 'アドレスをコピー';
         this.memberCopyBtn.style.background = '#4CAF50';
         this.memberCopyBtn.style.color = 'white';
         
@@ -288,6 +306,8 @@ window.HTP_Communication = {
     },
 
     updateScenario: function(time, delta, demo) {
+        if (this.phaseResetPending) { this.scenarioOffset = time; this.phaseResetPending = false; }
+        time = time - this.scenarioOffset;
         demo.context.moveVector.set(0, 0);
         const targetAngle = Math.PI; 
         const rotQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), targetAngle);
@@ -512,14 +532,14 @@ window.HTP_Communication = {
     },
 
     // ------------------------------------------
-    // シナリオ3：メンバーリストとルームIDコピー
+    // シナリオ3：メンバーリストとAndroid用招待アドレスのコピー
     // ------------------------------------------
     updateMember: function(time, delta) {
         const cycle = time % 8.0;
 
         if (cycle < 0.1) {
             this.memberWindow.style.display = 'none';
-            this.memberCopyBtn.innerText = 'コピー';
+            this.memberCopyBtn.innerText = 'アドレスをコピー';
             this.memberCopyBtn.style.background = '#4CAF50';
             this.memberCopyBtn.style.color = 'white';
 
@@ -545,7 +565,7 @@ window.HTP_Communication = {
             this.memberBtn.style.transform = 'scale(1)';
             this.memberWindow.style.display = 'flex'; 
             
-            this.finger.style.top = '40px';
+            this.finger.style.top = '65px';
             this.finger.style.left = 'calc(50% + 65px)'; 
         }
         else if (cycle >= 2.0 && cycle < 2.2) {
@@ -559,7 +579,7 @@ window.HTP_Communication = {
             this.memberCopyBtn.style.background = '#ffaa00';
             this.memberCopyBtn.style.color = '#000';
             
-            this.finger.style.top = '75px';
+            this.finger.style.top = '105px';
             this.finger.style.left = 'calc(50% + 95px)'; 
         }
         else if (cycle >= 4.0 && cycle < 4.2) {
@@ -579,6 +599,8 @@ window.HTP_Communication = {
     },
 
     cleanup: function(htpManager) {
+        this.modeIdx = 0;
+        this.phaseResetPending = true;
         this.chatContainer = null;
         this.chatArea = null;
         this.tabToggle = null;
@@ -590,7 +612,7 @@ window.HTP_Communication = {
         this.finger = null;
         
         this.scBtn1 = null;
-        this.scBtns = null;
+        this.scBtns = [];
         this.editBtn = null;
         this.chatContentArea = null;
         
